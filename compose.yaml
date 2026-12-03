@@ -1,0 +1,44 @@
+# compose.yaml
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:                    # pronto para aceitar conexões?
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - dados_db:/var/lib/postgresql/data
+    networks:
+      - interna
+  api:
+    build: ./backend
+    environment:
+      ConnectionStrings__Default: "Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ASPNETCORE_URLS: "http://+:8080"
+    ports:
+      - "5000:8080"
+    depends_on:
+      db:
+        condition: service_healthy  # espera o banco aceitar conexões
+    networks:
+      - interna
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: "http://localhost:5000"
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    networks:
+      - interna
+networks:
+  interna:
+volumes:
+  dados_db:

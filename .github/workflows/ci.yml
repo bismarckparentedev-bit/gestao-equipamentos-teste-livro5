@@ -1,0 +1,57 @@
+# .github/workflows/ci.yml
+name: CI
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop]
+permissions:
+  contents: read          # o workflow só precisa ler o repositório
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:                      # banco usado pelos testes de integração
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: gestao_teste
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: senha-de-teste
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d gestao_teste"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ConnectionStrings__Default: "Host=localhost;Database=gestao_teste;Username=app;Password=senha-de-teste"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restaurar dependências
+        run: dotnet restore backend
+      - name: Build
+        run: dotnet build backend --no-restore -c Release
+      - name: Testes
+        run: dotnet test backend --no-build -c Release --logger "console;verbosity=detailed"
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+        working-directory: frontend
+      - name: Lint
+        run: npm run lint
+        working-directory: frontend
+      - name: Build de produção
+        run: npm run build
+        working-directory: frontend

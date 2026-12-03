@@ -1,0 +1,25 @@
+# compose.prod.yaml — override de produção
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      Cors__Origem: "http://servidor-simulado"
+    restart: unless-stopped
+    ports: !reset []   # anula a porta herdada da base: a API não é exposta diretamente
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: "http://servidor-simulado"
+    ports: !override
+      - "80:80"
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
