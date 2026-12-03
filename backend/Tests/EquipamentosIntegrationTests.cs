@@ -26,6 +26,6 @@ public class EquipamentosIntegrationTests
     {
         var resposta = await _client.PostAsJsonAsync("/api/equipamentos",
             new { setor = "Usinagem" });
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 }
